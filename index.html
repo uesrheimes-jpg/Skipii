@@ -1,0 +1,173 @@
+<script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let gravity = 0.6;
+    let ground = canvas.height - 100;
+
+    let score = 0;
+
+    let player = {
+      x: 100,
+        y: ground,
+          width: 40,
+            height: 60,
+              vy: 0,
+                jumps: 0,
+                  legAngle: 0
+                  };
+
+                  let obstacles = [];
+                  let birds = [];
+
+                  // 🔊 Sounds
+                  const jumpSound = new Audio('jump.wav');
+                  const hitSound = new Audio('hit.wav');
+
+                  // 🎮 Jump
+                  function jump() {
+                    if (player.jumps < 2) {
+                        player.vy = -12;
+                            player.jumps++;
+                                jumpSound.play();
+                                  }
+                                  }
+
+                                  document.getElementById('jumpBtn').addEventListener('click', jump);
+
+                                  document.addEventListener('keydown', (e) => {
+                                    if (e.code === 'Space') jump();
+                                    });
+
+                                    // 🧍‍♂️ Draw Athlete (more realistic)
+                                    function drawPlayer() {
+                                      let x = player.x;
+                                        let y = player.y;
+
+                                          // Head
+                                            ctx.fillStyle = '#f1c27d';
+                                              ctx.beginPath();
+                                                ctx.arc(x + 20, y - 10, 10, 0, Math.PI * 2);
+                                                  ctx.fill();
+
+                                                    // Body (shirt)
+                                                      ctx.fillStyle = '#ff4444';
+                                                        ctx.fillRect(x + 10, y, 20, 30);
+
+                                                          // Legs (animated)
+                                                            ctx.strokeStyle = '#00ffcc';
+                                                              ctx.lineWidth = 4;
+
+                                                                let legOffset = Math.sin(player.legAngle) * 10;
+
+                                                                  ctx.beginPath();
+                                                                    ctx.moveTo(x + 15, y + 30);
+                                                                      ctx.lineTo(x + 10 + legOffset, y + 50);
+                                                                        ctx.stroke();
+
+                                                                          ctx.beginPath();
+                                                                            ctx.moveTo(x + 25, y + 30);
+                                                                              ctx.lineTo(x + 30 - legOffset, y + 50);
+                                                                                ctx.stroke();
+
+                                                                                  // Animate legs only when on ground
+                                                                                    if (player.y === ground) {
+                                                                                        player.legAngle += 0.2;
+                                                                                          }
+                                                                                          }
+
+                                                                                          // 🌵 Obstacles
+                                                                                          function spawnObstacle() {
+                                                                                            let type = Math.random();
+
+                                                                                              if (type < 0.5) {
+                                                                                                  obstacles.push({ x: canvas.width, y: ground, width: 30, height: 60 });
+                                                                                                      obstacles.push({ x: canvas.width + 40, y: ground, width: 30, height: 60 });
+                                                                                                        } else {
+                                                                                                            obstacles.push({ x: canvas.width, y: ground + 40, width: 80, height: 20, pit: true });
+                                                                                                              }
+                                                                                                              }
+
+                                                                                                              // 🐦 Birds
+                                                                                                              function spawnBird() {
+                                                                                                                birds.push({ x: canvas.width, y: ground - 120, width: 40, height: 20 });
+                                                                                                                }
+
+                                                                                                                // 🎯 Collision
+                                                                                                                function isColliding(a, b) {
+                                                                                                                  return (
+                                                                                                                      a.x < b.x + b.width &&
+                                                                                                                          a.x + a.width > b.x &&
+                                                                                                                              a.y < b.y + b.height &&
+                                                                                                                                  a.y + a.height > b.y
+                                                                                                                                    );
+                                                                                                                                    }
+
+                                                                                                                                    // 🔁 Game Loop
+                                                                                                                                    function update() {
+                                                                                                                                      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                                                                                                                                        // Score increase
+                                                                                                                                          score += 0.1;
+
+                                                                                                                                            // Gravity
+                                                                                                                                              player.vy += gravity;
+                                                                                                                                                player.y += player.vy;
+
+                                                                                                                                                  if (player.y >= ground) {
+                                                                                                                                                      player.y = ground;
+                                                                                                                                                          player.vy = 0;
+                                                                                                                                                              player.jumps = 0;
+                                                                                                                                                                }
+
+                                                                                                                                                                  drawPlayer();
+
+                                                                                                                                                                    // Obstacles
+                                                                                                                                                                      obstacles.forEach((obs, i) => {
+                                                                                                                                                                          obs.x -= 6;
+
+                                                                                                                                                                              ctx.fillStyle = obs.pit ? '#000' : '#0f0';
+                                                                                                                                                                                  ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+
+                                                                                                                                                                                      if (isColliding(player, obs)) {
+                                                                                                                                                                                            hitSound.play();
+                                                                                                                                                                                                  alert('Game Over! Score: ' + Math.floor(score));
+                                                                                                                                                                                                        location.reload();
+                                                                                                                                                                                                            }
+
+                                                                                                                                                                                                                if (obs.x + obs.width < 0) obstacles.splice(i, 1);
+                                                                                                                                                                                                                  });
+
+                                                                                                                                                                                                                    // Birds
+                                                                                                                                                                                                                      birds.forEach((b, i) => {
+                                                                                                                                                                                                                          b.x -= 8;
+
+                                                                                                                                                                                                                              ctx.fillStyle = '#fff';
+                                                                                                                                                                                                                                  ctx.fillRect(b.x, b.y, b.width, b.height);
+
+                                                                                                                                                                                                                                      if (isColliding(player, b)) {
+                                                                                                                                                                                                                                            hitSound.play();
+                                                                                                                                                                                                                                                  alert('Hit by bird! Score: ' + Math.floor(score));
+                                                                                                                                                                                                                                                        location.reload();
+                                                                                                                                                                                                                                                            }
+
+                                                                                                                                                                                                                                                                if (b.x + b.width < 0) birds.splice(i, 1);
+                                                                                                                                                                                                                                                                  });
+
+                                                                                                                                                                                                                                                                    // 🧮 Draw Score
+                                                                                                                                                                                                                                                                      ctx.fillStyle = 'white';
+                                                                                                                                                                                                                                                                        ctx.font = '24px Arial';
+                                                                                                                                                                                                                                                                          ctx.fillText('Score: ' + Math.floor(score), 20, 40);
+
+                                                                                                                                                                                                                                                                            requestAnimationFrame(update);
+                                                                                                                                                                                                                                                                            }
+
+                                                                                                                                                                                                                                                                            // ⏱ Spawning
+                                                                                                                                                                                                                                                                            setInterval(spawnObstacle, 1500);
+                                                                                                                                                                                                                                                                            setInterval(spawnBird, 2500);
+
+                                                                                                                                                                                                                                                                            // ▶ Start game
+                                                                                                                                                                                                                                                                            update();
+                                                                                                                                                                                                                                                                            </script>
